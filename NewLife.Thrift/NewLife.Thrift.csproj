@@ -25,7 +25,7 @@
     <RepositoryUrl>https://github.com/NewLifeX/NewLife.Thrift</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>支持NET40/NET45/netstandard2.0/netstandar2.1</PackageReleaseNotes>
+    <PackageReleaseNotes>升级 NewLife.Core 至 12.2.2027.101 正式版；升级 Microsoft.SourceLink.GitHub 至 11.0.101 正式版；移除不再受支持的 net40 目标框架；升级 GitHub Actions 工作流至最新主版本</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
