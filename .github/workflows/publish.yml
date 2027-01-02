@@ -4,6 +4,15 @@ on:
   push:
     tags: [ v* ]
   workflow_dispatch:
+    inputs:
+      version:
+        description: '版本后缀（格式 yyyy.MMdd，如 2027.0101）；留空按当天日期'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  id-token: write
 
 jobs:
   build-publish:
@@ -24,10 +33,34 @@ jobs:
     - name: Restore
       run: |
         dotnet restore NewLife.Thrift/NewLife.Thrift.csproj
+    - name: Resolve version
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+          full="${GITHUB_REF_NAME#v}"
+          prefix=$(sed -n 's:.*<VersionPrefix>\([^<]*\)</VersionPrefix>.*:\1:p' NewLife.Thrift/NewLife.Thrift.csproj | head -n 1)
+          if [[ "${full}" != "${prefix}."* ]]; then
+            echo "::error::标签 ${full} 与 VersionPrefix ${prefix} 不一致"
+            exit 1
+          fi
+          version="${full#"${prefix}".}"
+          echo "标签版本 ${full}，版本后缀 ${version}"
+        else
+          version="${{ inputs.version }}"
+          if [[ -z "${version}" ]]; then version=$(date '+%Y.%m%d'); fi
+          echo "手工触发版本后缀 ${version}"
+        fi
+        echo "VERSION=${version}" >> "$GITHUB_ENV"
     - name: Build
       run: |
-        dotnet pack --no-restore --version-suffix $(date "+%Y.%m%d") -c Release -o out NewLife.Thrift/NewLife.Thrift.csproj
-    - name: Publish
+        dotnet pack --no-restore --version-suffix "$VERSION" -c Release -o out NewLife.Thrift/NewLife.Thrift.csproj
+    - name: NuGet login (OIDC)
+      id: nuget-login
+      uses: NuGet/login@v1
+      with:
+        user: BigStone
+    - name: Publish to NuGet.org
       run: |
         # dotnet nuget push ./out/*.nupkg --skip-duplicate --source https://nuget.pkg.github.com/NewLifeX/index.json --api-key ${{ github.token }}
-        dotnet nuget push ./out/*.nupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.nugetKey }}
+        dotnet nuget push ./out/*.nupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
